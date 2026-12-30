@@ -1,0 +1,61 @@
+/* Holiday theme styles. Loaded only while a theme is active (js/core/holiday-theme.js). */
+html[data-holiday="newyear-2027"] body{
+  background-color:#0b1533;
+  background-image:
+    radial-gradient(1.5px 1.5px at 8% 12%, #fff6d8cc 50%, transparent 52%),
+    radial-gradient(1px 1px at 22% 38%, #f6d77aaa 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 37% 8%, #ffffffaa 50%, transparent 52%),
+    radial-gradient(1px 1px at 55% 26%, #f6d77a99 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 71% 14%, #fff6d8bb 50%, transparent 52%),
+    radial-gradient(1px 1px at 86% 32%, #ffffff99 50%, transparent 52%),
+    radial-gradient(1px 1px at 93% 6%, #f6d77aaa 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 14% 72%, #ffffff88 50%, transparent 52%),
+    radial-gradient(1px 1px at 64% 84%, #f6d77a88 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 90% 70%, #fff6d888 50%, transparent 52%),
+    radial-gradient(ellipse at 50% -10%, #1d2f66 0%, #0b1533 60%);
+  background-attachment:scroll;
+}
+html[data-holiday="newyear-2027"] .topbar h1{color:#f8e7b0}
+html[data-holiday="newyear-2027"] .topbar .sub{color:#d9c58c}
+html[data-holiday="newyear-2027"] footer{color:#d9c58c}
+html[data-holiday="newyear-2027"] footer a{color:#f8e7b0}
+html[data-holiday="newyear-2027"] .stage{
+  background:
+    radial-gradient(1.5px 1.5px at 10% 20%, #fff6d8aa 50%, transparent 52%),
+    radial-gradient(1px 1px at 30% 70%, #f6d77a88 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 75% 15%, #ffffff99 50%, transparent 52%),
+    radial-gradient(1px 1px at 90% 60%, #f6d77a88 50%, transparent 52%),
+    radial-gradient(1px 1px at 50% 90%, #ffffff77 50%, transparent 52%),
+    radial-gradient(ellipse at 50% 45%, #1b2d60 0%, #12204a 70%, #0c1838 100%);
+  border-color:#c9a85a;
+  box-shadow:0 0 0 1px #f6d77a33 inset, 0 10px 30px -18px #000a;
+}
+html[data-holiday="newyear-2027"] .stage .track{stroke:#6f6a8c}
+html[data-holiday="newyear-2027"] .stage .track-active{stroke:#f0d48a}
+html[data-holiday="newyear-2027"] .stage-hint{color:#d8c99c}
+html[data-holiday="newyear-2027"] .stage .now-desc{color:#f3e6bd}
+html[data-holiday="newyear-2027"] .stage .now-meta{color:#cdbf97}
+html[data-holiday="newyear-2027"] .stage .counter{color:#f3e6bd}
+html[data-holiday="newyear-2027"] .card{border-color:#3a3326}
+html[data-holiday="newyear-2027"] .stage{border-color:#c9a85a}
+html[data-holiday="newyear-2027"] .btn.primary{background:#14224d}
+html[data-holiday="newyear-2027"] .mode-btn.active{border-color:#c9a85a}
+
+/* greeting + fireworks: inside the stage, never blocking interaction (only the close button is clickable) */
+.stage{position:relative}
+.holiday-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.holiday-greet{
+  position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:7;pointer-events:none;
+  display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);
+  padding:10px 12px 10px 16px;border-radius:999px;border:2px solid #e8c86a;
+  background:linear-gradient(135deg,#14224d,#0b1533);color:#fbe9b0;
+  font-weight:800;font-size:clamp(17px,2.4vw,26px);letter-spacing:.01em;white-space:nowrap;
+  box-shadow:0 6px 24px #0008, 0 0 0 4px #f6d77a22;
+  animation:holiday-in .45s ease both;
+}
+.holiday-greet-spark{color:#f6d77a}
+.holiday-greet-close{pointer-events:auto;flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid #e8c86a88;background:transparent;color:#fbe9b0;font-size:20px;line-height:1;cursor:pointer}
+.holiday-greet-close:focus-visible{outline:3px solid #f6d77a;outline-offset:2px}
+@keyframes holiday-in{from{opacity:0;transform:translate(-50%,-8px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media (prefers-reduced-motion: reduce){.holiday-greet{animation:none}}
+@media (max-width:480px){.holiday-greet{font-size:17px;padding:8px 10px 8px 14px;gap:8px;top:52px}}

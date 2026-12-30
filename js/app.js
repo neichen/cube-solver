@@ -100,6 +100,57 @@
     Array.prototype.forEach.call(ss.options, function (o, i) { o.text = P.solvers[i].name; });
   }
 
+  // ---------------------------------------------------------------- 节日主题（js/core/holiday-theme.js 按需加载：只有主题生效时才下载）
+  // 新节日 = 在 HOLIDAYS 加一行（id + 本地日期区间，含首尾两天）+ 在 holiday-theme.js 加一份配置
+  var holiday = (function () {
+    var HOLIDAYS = [{ id: 'newyear-2027', from: '2026-12-31', to: '2027-01-03' }];
+    var KEY = 'cubelab.holiday', sel = $('holidayTheme'), pref = 'auto', mod = null, loading = null, shown = null;
+    try { var v = localStorage.getItem(KEY); if (v === 'auto' || v === 'on' || v === 'off') pref = v; } catch (e) {}
+    var q = /[?&]theme=([\w-]+)/.exec(location.search), urlTheme = q ? q[1] : null;   // ?theme=<id> 预览 / ?theme=off
+    if (sel) sel.value = pref;
+    function today() { var d = new Date(), m = d.getMonth() + 1, dd = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; }
+    function inWindow(h) { var t = today(); return t >= h.from && t <= h.to; }
+    /** 当前应显示的主题 id，或 null */
+    function pick() {
+      if (urlTheme) {
+        if (urlTheme === 'off') return null;
+        if (urlTheme !== 'auto') return HOLIDAYS.some(function (h) { return h.id === urlTheme; }) ? urlTheme : null;
+      }
+      if (pref === 'off' && urlTheme !== 'auto') return null;
+      var cur = HOLIDAYS.filter(inWindow)[0];
+      if (pref === 'on') return (cur || HOLIDAYS[0]).id;
+      return cur ? cur.id : null;
+    }
+    function load() {
+      if (mod) return Promise.resolve(mod);
+      return (loading = loading || CL.loadScript('js/core/holiday-theme.js').then(function () { return (mod = CL.holidayTheme); }, function (e) { loading = null; throw e; }));
+    }
+    function apply() {
+      var id = pick();
+      if (!id && !mod) { shown = null; return; }
+      if (id === shown && mod) return;
+      shown = id;
+      load().then(function (m) { return m.set(id); }).catch(function () {});
+    }
+    if (sel) sel.addEventListener('change', function () {
+      pref = sel.value === 'on' || sel.value === 'off' ? sel.value : 'auto';
+      urlTheme = null;   // 用户手动选择后，以设置为准
+      try { localStorage.setItem(KEY, pref); } catch (e) {}
+      apply();
+    });
+    // 页面一直开着跨过午夜时，自动模式按时段切换
+    (function midnight() {
+      var n = new Date(), next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5);
+      setTimeout(function () { apply(); midnight(); }, next - n);
+    })();
+    var H = {
+      apply: apply,
+      attach: function () { if (mod && shown) mod.attach(); },
+      solved: function () { if (mod && shown && mod.active()) mod.solved(); }
+    };
+    return H;
+  })();
+
   // ---------------------------------------------------------------- 挂载 / 卸载一个谜题
   function unmount() {
     if (!P) return;
@@ -159,6 +210,7 @@
 
   // ---------------------------------------------------------------- 握法：3D 朝向 + 解法记号（内部始终是 WCA 白顶绿前）
   var lastTl = null, wasPlaying = false, lastK = -1, lastLen = -1;
+  var holTl = null, holK = -1;
   function setHold(id) {
     hold = holds.filter(function (h) { return h.id === id; })[0] || holds[0];
     hs.value = hold.id;
@@ -462,6 +514,9 @@
     view.setPlaying(pl.playing);
     if (wasPlaying && !pl.playing && n && k === n && P.isSolved(pl.state())) view.showcase();
     wasPlaying = pl.playing;
+    // 节日主题：解法播放 / 单步走到最后一步且已还原时庆祝（时间线刚载入时 index 为 0，打开已还原的页面不会触发）
+    if (mode !== 'play' && holTl === pl.tl && holK >= 0 && holK < k && n && k === n && P.isSolved(pl.state())) holiday.solved();
+    holTl = pl.tl; holK = k;
     $('btnPlay').setAttribute('aria-label', t(pl.playing ? 'player.pause' : 'player.play'));
   }
   movesEl.addEventListener('click', function (e) { if (mode === 'play') return; var b = e.target.closest('.mv'); if (b) player.seek(+b.dataset.i + 1); });
@@ -516,6 +571,9 @@
     schemeSel.addEventListener('change', function () {
       CL.setScheme(schemeSel.value); CL.applyScheme(P);
       editor.refreshColors(); player._emit(); setHold(hold.id); relabelSelects(); validateNow(false);
+      // player._emit() 只通知界面监听器，不重画视图：配色切换后主动重画 3D 与图（节日主题按物理颜色取色，也依赖这一点）
+      if (view.lastState) view.setState(view.lastState);
+      if (graph.state) { graph.fills = graph.fills.map(function () { return null; }); graph.setState(graph.state); }
       if (scan && scan.relabel) scan.relabel();
     });
   }
@@ -600,6 +658,7 @@
   }
   function celebrate(timed) {
     if (mode !== 'play') return;
+    holiday.solved();
     audio.solved();
     var st = document.querySelector('.stage'); st.classList.remove('celebrate'); void st.offsetWidth; st.classList.add('celebrate');
     if (timed) { var tm = $('playTimer'); tm.classList.remove('celebrate'); void tm.offsetWidth; tm.classList.add('celebrate'); }
@@ -797,7 +856,8 @@
 
   var playerHook = function (pl) { onPlayer(pl); };
   var mount0 = mount;
-  mount = function (id) { mount0(id); player.on(playerHook); lastTl = null; player._emit(); if (mode === 'play') enterPlay(); };
+  mount = function (id) { mount0(id); player.on(playerHook); lastTl = null; player._emit(); if (mode === 'play') enterPlay(); holiday.attach(); };
+  holiday.apply();
   if (/[?&]mode=play/.test(location.search)) { mode = 'play'; syncModeUI(); }
   mount(first);
   if (share0) applyShare(share0);

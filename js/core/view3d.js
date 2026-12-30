@@ -380,7 +380,12 @@
     var P = this.P;
     this._restore(); this.curTok = null;
     var over = (P.view3d && P.view3d.stickerColors) || {};
-    this.stickerMats.forEach(function (m, i) { var c = state[i]; m.color.set(c && over[c] ? over[c] : c && P.colors[c] ? P.colors[c].hex : P.blankColor); });
+    var th = CL.themeStickers;   // holiday theme: display colors only (physical color key), see js/core/holiday-theme.js
+    this.stickerMats.forEach(function (m, i) {
+      var c = state[i], hex = c && over[c] ? over[c] : c && P.colors[c] ? P.colors[c].hex : P.blankColor;
+      if (th && c && P.colors[c]) hex = th[CL.phys ? CL.phys(P, c) : c] || hex;
+      m.color.set(hex);
+    });
     this.lastState = state;
     if (this.letters) this._updateLetters(state);
     this.dirty = true;

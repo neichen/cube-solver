@@ -139,7 +139,10 @@
     });
     return (this.motions[tok] = list);
   };
-  GraphView.prototype.colorOf = function (c) { return c && this.P.colors[c] ? this.P.colors[c].hex : this.P.blankColor; };
+  GraphView.prototype.colorOf = function (c) {
+    var P = this.P, hex = c && P.colors[c] ? P.colors[c].hex : P.blankColor, th = CL.themeStickers;   // holiday theme display colors
+    return th && c && P.colors[c] ? th[CL.phys ? CL.phys(P, c) : c] || hex : hex;
+  };
   GraphView.prototype.setState = function (state) {
     var self = this, lay = this.layout, fills = this.fills;
     this.state = state.slice();
