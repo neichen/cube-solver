@@ -25,6 +25,7 @@
     "deploy": "npm run build && wrangler deploy -c deploy/wrangler.toml",
     "test:features": "node tests/features.e2e.js http://localhost:8765/",
     "build:three": "node tools/build-three.js",
+    "test:holiday": "node tests/holiday-race.e2e.js http://localhost:8765/",
     "test:dist": "node tests/dist.e2e.js http://localhost:8766/"
   },
   "license": "MIT",

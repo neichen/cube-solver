@@ -43,18 +43,26 @@
     }
   };
 
-  var cur = null, cssLink = null, fx = null, greetEl = null, hideTimer = 0, bound = false;
+  var cur = null, setSeq = 0, cssLink = null, fx = null, greetEl = null, hideTimer = 0, bound = false;
 
   function reduced() { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function lang() { return CL.i18n ? CL.i18n.lang() : 'en'; }
 
+  var cssWait = [];
+  function cssDone() { var w = cssWait; cssWait = []; w.forEach(function (f) { f(); }); }
   function loadCss(href) {
     return new Promise(function (res) {
-      if (cssLink) return res();
+      if (cssLink && cssLink.sheet) return res();          // already loaded
+      cssWait.push(res);                                     // still loading: wait for it too (don't apply before the CSS)
+      if (cssLink) return;
       var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = href;
-      l.onload = function () { res(); }; l.onerror = function () { res(); };
+      l.onload = l.onerror = function () { if (cssLink === l) cssDone(); };
       doc.head.appendChild(l); cssLink = l;
     });
+  }
+  function dropCss() {
+    if (cssLink && cssLink.parentNode) cssLink.parentNode.removeChild(cssLink);
+    cssLink = null; cssDone();                               // pending waiters resolve; their request is stale by now
   }
 
   /** recolor the current views without touching puzzle data */
@@ -69,6 +77,7 @@
     cur = theme;
     CL.themeStickers = theme ? theme.stickers : null;
     if (theme) doc.documentElement.setAttribute('data-holiday', theme.id); else doc.documentElement.removeAttribute('data-holiday');
+    if (!theme) dropCss();
     repaint();
     if (!theme) dismiss();
   }
@@ -166,10 +175,11 @@
     /** show the theme with this id (unknown id: nothing), or hide with null */
     set: function (id) {
       bindOnce();
+      var token = ++setSeq;                                  // latest set() wins: an older one still waiting for its CSS is dropped
       var theme = id && THEMES[id];
       if (!theme) { apply(null); return Promise.resolve(null); }
       if (cur === theme) { repaint(); return Promise.resolve(theme); }
-      return loadCss(theme.css).then(function () { apply(theme); return theme; });
+      return loadCss(theme.css).then(function () { if (token !== setSeq) return null; apply(theme); return theme; });
     },
     active: function () { return cur ? cur.id : null; },
     /** a puzzle was (re)mounted: its fresh views need the theme colors */

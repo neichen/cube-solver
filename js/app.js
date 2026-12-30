@@ -125,12 +125,15 @@
       if (mod) return Promise.resolve(mod);
       return (loading = loading || CL.loadScript('js/core/holiday-theme.js').then(function () { return (mod = CL.holidayTheme); }, function (e) { loading = null; throw e; }));
     }
+    // 每次 apply 取一个递增的请求号；异步加载完成后，只有仍是最新一次请求才生效（加载期间改设置时，以最后一次为准）
+    var seq = 0;
     function apply() {
-      var id = pick();
-      if (!id && !mod) { shown = null; return; }
-      if (id === shown && mod) return;
+      var id = pick(), token;
+      if (!id && !mod) { seq++; shown = null; return; }   // 模块从未加载：没有东西可显示；若正在加载，完成后会因请求号过期而放弃
+      if (id === shown && mod && mod.active() === id) return;
+      token = ++seq;
       shown = id;
-      load().then(function (m) { return m.set(id); }).catch(function () {});
+      load().then(function (m) { if (token === seq) return m.set(id); }).catch(function () {});
     }
     if (sel) sel.addEventListener('change', function () {
       pref = sel.value === 'on' || sel.value === 'off' ? sel.value : 'auto';
@@ -145,7 +148,7 @@
     })();
     var H = {
       apply: apply,
-      attach: function () { if (mod && shown) mod.attach(); },
+      attach: function () { if (mod && shown && mod.active()) mod.attach(); },
       solved: function () { if (mod && shown && mod.active()) mod.solved(); }
     };
     return H;
